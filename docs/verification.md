@@ -1,4 +1,6 @@
-# Verification notes — v0.2 workflow
+# Verification notes — v0.2.2 historical release
+
+The current-source v0.2.3 checks are recorded in [validation-v0.2.3.md](validation-v0.2.3.md). The hosted CI and artifact results below belong to the published v0.2.2 release and are historical evidence, not verification of v0.2.3.
 
 ## Executed local checks
 

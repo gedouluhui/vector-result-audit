@@ -11,14 +11,14 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 # name, product file, old, new, test file, named test. Literal anchors must be unique.
 MUTATIONS = [
-    ("boundary_overcredit", "audit.py", 'boundary_hits = min(len(counted & boundary), m - len(strict))',
-     'boundary_hits = len(counted & boundary)', 'test_audit.py', 'test_boundary_ties_cannot_replace_strictly_better'),
-    ("filter_removed", "audit.py", 'eligible = set(distances) if query["eligible_ids"] is None else set(query["eligible_ids"])',
-     'eligible = set(distances)', 'test_audit.py', 'test_eligibility_applied_before_top_k'),
+    ("boundary_overcredit", "audit.py", 'boundary_hits = min(sum(rid in references and references[rid][1] == threshold for rid in counted), m - len(strict)) if m else 0',
+     'boundary_hits = sum(rid in references and references[rid][1] == threshold for rid in counted) if m else 0', 'test_audit.py', 'test_boundary_ties_cannot_replace_strictly_better'),
+    ("filter_removed", "audit.py", 'eligible = set(query["eligible_ids"]) if query["eligible_ids"] is not None else None',
+     'eligible = set(item["id"] for item in data["corpus"])', 'test_audit.py', 'test_eligibility_applied_before_top_k'),
     ("duplicate_credit", "audit.py", 'hits = strict_hits + boundary_hits',
      'hits = sum(row["id"] in counted for row in query["results"][:k])', 'test_audit.py', 'test_duplicate_consumes_slot_without_extra_credit'),
-    ("reverse_order", "audit.py", 'key=ranks.__getitem__)',
-     'key=ranks.__getitem__, reverse=True)', 'test_audit.py', 'test_inner_product_direction_and_score_sign'),
+    ("reverse_order", "audit.py", 'elif (rank, index) < (-top[0][0], -top[0][1]):',
+     'elif (rank, index) > (-top[0][0], -top[0][1]):', 'test_audit.py', 'test_inner_product_direction_and_score_sign'),
     ("score_check_removed", "audit.py", 'if error > data["score_atol"] + data["score_rtol"] * abs(expected):',
      'if False and error > data["score_atol"] + data["score_rtol"] * abs(expected):', 'test_audit.py', 'test_squared_l2_score_contract'),
     ("cosine_score_cancellation", "distance.py", 'score = similarity if score_kind == "cosine_similarity" else distance',
