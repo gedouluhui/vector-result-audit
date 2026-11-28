@@ -1,5 +1,5 @@
 include LICENSE README.md README.zh-CN.md
-include docs/contract.md docs/integrations.md docs/verification.md docs/index.html
+include docs/contract.md docs/integrations.md docs/verification.md docs/validation-v0.2.3.md docs/index.html
 include scripts/mutation_check.py
 recursive-include scripts *.py
 recursive-include examples *.json *.py
