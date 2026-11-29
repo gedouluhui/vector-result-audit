@@ -1,1 +1,2 @@
 docs/index.html text eol=lf
+tests/fixtures/retrieval/*.json text eol=lf

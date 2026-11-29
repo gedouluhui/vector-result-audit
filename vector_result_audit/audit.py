@@ -4,7 +4,7 @@ from .schema import DEFAULT_MAX_WORK
 from .distance import reference, reference_prepared, NUMERICAL_POLICY
 from .preparation import prepare_snapshot, validate_chunk_size
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 RANK_POLICY = "exhaustive binary64 with bounded top-k evidence; exact rank-value ties; cosine ranked by negative direct similarity; score tolerance does not change ranks"
 
 
