@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vector-result-audit"
-version = "0.2.3"
+version = "0.2.4"
 description = "Offline contracts and evidence for dense-vector retrieval results"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,9 @@ authors = [{name = "gedouluhui"}]
 keywords = ["vector-search", "retrieval", "recall", "testing", "rag"]
 classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS Independent", "License :: OSI Approved :: MIT License"]
 dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
 
 [project.urls]
 Homepage = "https://gedouluhui.github.io/vector-result-audit/"
@@ -24,3 +27,6 @@ vector-audit = "vector_result_audit.cli:main"
 
 [tool.setuptools]
 packages = ["vector_result_audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -12,3 +12,5 @@ ci-evidence/
 engine-evidence/
 audit-demo/
 engine-demo/
+.pytest-retrieval-audit/
+retrieval-gate-evidence/

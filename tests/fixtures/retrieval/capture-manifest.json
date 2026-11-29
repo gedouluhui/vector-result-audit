@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "path": "baseline.json",
+    "sha256": "e75477a3dee187d48e8164763b2315bbe7a8530a3e455fc7cd164516bb2252bd",
+    "capture": {
+      "capture_id": "readme-baseline",
+      "captured_at": "2026-01-01T00:00:00Z",
+      "producer": "synthetic-pytest-fixture",
+      "parameters": {"purpose": "documentation"}
+    }
+  },
+  "candidate": {
+    "path": "candidate.json",
+    "sha256": "3ce808673c8b9fb500de31c2a17e5740843438a3d75b2ed9d2f619aec0a6f3b0",
+    "capture": {
+      "capture_id": "readme-candidate",
+      "captured_at": "2026-01-01T00:01:00Z",
+      "producer": "synthetic-pytest-fixture",
+      "parameters": {"purpose": "documentation"}
+    }
+  }
+}

@@ -49,6 +49,39 @@ Every query is gated separately: a mean improvement cannot hide one regressed qu
 
 The `clean` and `broken` built-in demos intentionally contain different query sets; do not compare those two as if they were the same experiment. The [engine example](docs/integrations.md) produces a comparable baseline/candidate pair.
 
+## 5-minute pytest regression gate
+
+Run a hash-bound retrieval capture **before** your pytest suite. The explicit plugin has no effect unless `--retrieval-manifest` is supplied, and pytest remains an optional dependency:
+
+```sh
+python -m pip install ".[test]"
+python -m pytest -p vector_result_audit.pytest_plugin \
+  --retrieval-manifest tests/fixtures/retrieval/capture-manifest.json \
+  --retrieval-artifact-dir retrieval-gate-evidence -q
+```
+
+The checked-in example compares two valid alternatives at an exact boundary tie. Expected: pytest exits **0**, runs the suite, and writes `retrieval-gate-evidence/retrieval-regression.json` plus a standalone `retrieval-regression.html`. A comparable recall/tie regression exits **1**; invalid or incomparable capture input exits **2**. Both stop before target tests run. Artifacts are written for every gate outcome, so failure evidence is retained without `|| true`. Manifest and snapshot reads are bounded before allocation. JSON/HTML artifacts are staged and published as a pair with rollback on ordinary failures; this is not crash atomicity.
+
+A manifest binds exact snapshot bytes and capture metadata together:
+
+```json
+{
+  "schema_version": 1,
+  "baseline": {
+    "path": "baseline.json",
+    "sha256": "64-lowercase-hex-digest",
+    "capture": {"capture_id": "run-1", "captured_at": "2026-01-01T00:00:00Z", "producer": "capture-job", "parameters": {}}
+  },
+  "candidate": {
+    "path": "candidate.json",
+    "sha256": "64-lowercase-hex-digest",
+    "capture": {"capture_id": "run-2", "captured_at": "2026-01-01T00:01:00Z", "producer": "capture-job", "parameters": {}}
+  }
+}
+```
+
+Paths resolve relative to the manifest. Recompute SHA256 after any capture-byte change; a mismatch is ERROR, not a silently refreshed baseline. Capture timestamps require a timezone. The artifact records manifest/input hashes, capture IDs/producers/timestamps, verdicts, missing-neighbor witnesses and the full comparison when available. It never copies raw vectors. Review IDs and capture metadata before sharing.
+
 ## From actual retrieval results
 
 The core remains dependency-free. Data-only adapters accept real library results without connecting to a service:
@@ -127,7 +160,7 @@ Use `--json` and `--html`, then upload those files in your CI's `always()` step.
 
 v0.2 computes direct score encodings and scaled cosine normalization. Cosine is ranked by **negative direct similarity**, rather than subtracting tiny similarities from 1 and losing them. The displayed cosine distance is still 1-similarity; two displayed distances may therefore match while precise rank values differ. Rank-value ties are exact binary64 equality. Score tolerance never merges ranks. This deliberately corrects tiny-boundary behavior from v0.1; it is not exact real-number arithmetic. See [the contract](docs/contract.md).
 
-Default CLI input limit: **32 MiB**. Conservative scalar budget: **5,000,000** (`corpus × queries × dimensions`), checked before corpus expansion. Independent caps: **10,000 total result rows**, **20,000 query + result + reference rows**. `--max-work` changes only the scalar budget. Comparison applies each input's bounds separately and can cost twice an audit. Full JSON/results are materialized; these bounds are not an RSS guarantee or a billion-vector performance claim.
+Default CLI input limit: **32 MiB**. Conservative scalar budget: **5,000,000** (`corpus × queries × dimensions`), checked before corpus expansion. Independent caps: **10,000 total result rows**, **20,000 query + result + reference rows**. `--max-work` changes only the scalar budget. Comparison applies each input's bounds separately and can cost twice an audit. Each audit/comparison validates and canonicalizes once; cosine corpus/query vectors are normalized once and reused from a call-scoped cache. `audit_snapshot(..., chunk_size=512)` and `compare_snapshots(..., chunk_size=512)` bound scan slices without changing results. Full JSON/results are materialized; these bounds are not an RSS guarantee or a billion-vector performance claim.
 
 Explicit output files cannot alias either input; stdout file-descriptor aliases are rejected too. Append redirection to an input is refused, but **a shell's `>` truncation occurs before Python starts and cannot be undone**. Broken output pipes return ERROR/2. Report writes are atomic per file, not one transaction; earlier files can remain after a later I/O failure. No-clobber mode requires filesystem hardlink support. Use a private output directory; hostile concurrent path replacement is outside this local CLI's threat model.
 
@@ -142,7 +175,9 @@ This project produces a small **engine-independent, shareable result contract** 
 ## Contribute and verify
 
 ```sh
-python -m unittest discover -s tests -v
+python -m pip install ".[test]"
+python -m pytest -q
+python scripts/benchmark_retrieval.py
 python scripts/mutation_check.py
 python -m pip install build
 python -m build
@@ -150,7 +185,7 @@ python -m build
 python -m unittest discover -s integrations -v
 ```
 
-Core tests include actual subprocess I/O failures and an independent Fraction/optimal-set oracle. Mutation tests operate on disposable copies and refuse crashes as evidence of catching a bug. Actual library tests do not silently skip missing engines. See [current v0.2.3 validation](docs/validation-v0.2.3.md) for source checks and [historical v0.2 verification notes](docs/verification.md) for what was and was not measured.
+Core tests include actual subprocess I/O failures and an independent Fraction/optimal-set oracle. Mutation tests operate on disposable copies and refuse crashes as evidence of catching a bug. Actual library tests do not silently skip missing engines. The local benchmark uses a fixed **10,000-document / 50-query / 10-dimensional** L2 fixture (5,000,000 scalar comparisons per snapshot) and a conservative **30-second** comparison ceiling; it is a portable regression signal, not a production throughput claim. See [current v0.2.3 validation](docs/validation-v0.2.3.md) for source checks and [historical v0.2 verification notes](docs/verification.md) for what was and was not measured.
 
 Useful contributions start with a minimal non-private snapshot, expected contract and evidence. Never submit production credentials, raw private exports, or unsupported claims of upstream defects. Original code: MIT. AI-assisted implementation; no algorithm-originality, universal speedup, external-adoption or star-growth claims.
 
@@ -180,7 +215,7 @@ Expected: The synthetic broken snapshot produces findings and exits 1.
 Evidence includes core subprocess tests, an independent Fraction/optimal-set oracle, mutation checks, clean package installation, and separately pinned Faiss/Qdrant integration runs. Coverage is limited to declared offline snapshot contracts; it cannot prove export completeness, ACL correctness, embedding relevance, ANN quality, or production performance.
 
 ### Support status
-Version 0.2.3 supports Python 3.10+. The core has no runtime dependencies; optional engine integrations use their own pinned environment. The documented distribution route is source or GitHub release assets, with no PyPI availability claim. Maintenance is best-effort with no SLA.
+Version 0.2.4 supports Python 3.10+. The core has no runtime dependencies; optional engine integrations use their own pinned environment. The documented distribution route is source or GitHub release assets, with no PyPI availability claim. Maintenance is best-effort with no SLA.
 
 ### Limitations
 Default CLI input is capped at 32 MiB with explicit scalar/row budgets. Sparse, hybrid, multivector, reranked retrieval, quantized-score certification, and live service behavior are outside scope. Reports can contain IDs, scores, and findings and must be reviewed before sharing.

@@ -14,11 +14,12 @@ def _normalized(vector):
     return [x / norm for x in scaled]
 
 
-def reference(a, b, metric, score_kind=None):
-    """Return (display distance, smaller-is-better rank value, optional score).
+def reference_prepared(a, b, metric, score_kind=None):
+    """Reference formula for validated vectors, already normalized for cosine.
 
-    Inputs have already been validated. Scores use their direct formula rather
-    than a potentially lossy round trip through display distance.
+    Scores use their direct formula rather than a potentially lossy round trip
+    through display distance. Cached cosine vectors are numerically equivalent
+    to normalizing here on every pair.
     """
     if metric == "l2":
         distance = rank = math.dist(a, b)
@@ -28,8 +29,7 @@ def reference(a, b, metric, score_kind=None):
         distance = rank = -dot
         score = dot if score_kind == "dot" else -dot
     elif metric == "cosine":
-        na, nb = _normalized(a), _normalized(b)
-        similarity = max(-1.0, min(1.0, math.fsum(x * y for x, y in zip(na, nb))))
+        similarity = max(-1.0, min(1.0, math.fsum(x * y for x, y in zip(a, b))))
         distance, rank = 1.0 - similarity, -similarity
         score = similarity if score_kind == "cosine_similarity" else distance
     else:
@@ -37,6 +37,17 @@ def reference(a, b, metric, score_kind=None):
     if not all(math.isfinite(value) for value in (distance, rank, score)):
         raise InputError("computed reference value is not finite")
     return distance, rank, score if score_kind is not None else None
+
+
+def reference(a, b, metric, score_kind=None):
+    """Return (display distance, smaller-is-better rank value, optional score).
+
+    Inputs have already been validated. Scores use their direct formula rather
+    than a potentially lossy round trip through display distance.
+    """
+    if metric == "cosine":
+        return reference_prepared(_normalized(a), _normalized(b), metric, score_kind)
+    return reference_prepared(a, b, metric, score_kind)
 
 
 def distance(a, b, metric):
