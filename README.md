@@ -215,7 +215,7 @@ Expected: The synthetic broken snapshot produces findings and exits 1.
 Evidence includes core subprocess tests, an independent Fraction/optimal-set oracle, mutation checks, clean package installation, and separately pinned Faiss/Qdrant integration runs. Coverage is limited to declared offline snapshot contracts; it cannot prove export completeness, ACL correctness, embedding relevance, ANN quality, or production performance.
 
 ### Support status
-Version 0.2.3 supports Python 3.10+. The core has no runtime dependencies; optional engine integrations use their own pinned environment. The documented distribution route is source or GitHub release assets, with no PyPI availability claim. Maintenance is best-effort with no SLA.
+Version 0.2.4 supports Python 3.10+. The core has no runtime dependencies; optional engine integrations use their own pinned environment. The documented distribution route is source or GitHub release assets, with no PyPI availability claim. Maintenance is best-effort with no SLA.
 
 ### Limitations
 Default CLI input is capped at 32 MiB with explicit scalar/row budgets. Sparse, hybrid, multivector, reranked retrieval, quantized-score certification, and live service behavior are outside scope. Reports can contain IDs, scores, and findings and must be reviewed before sharing.
