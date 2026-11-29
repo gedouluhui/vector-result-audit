@@ -4,7 +4,7 @@ include scripts/mutation_check.py
 recursive-include scripts *.py
 recursive-include examples *.json *.py
 recursive-include integrations *.py *.txt
-recursive-include tests *.py
+recursive-include tests *.py *.json
 prune .local
 prune docs/superpowers
 prune .github

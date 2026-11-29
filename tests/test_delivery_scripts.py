@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -39,3 +40,12 @@ class DeliveryScriptTests(unittest.TestCase):
             self.assertTrue((out/'comparison.html').is_file())
             again=subprocess.run([sys.executable,str(ROOT/'scripts/ci_evidence.py'),'--out',str(out)],cwd=ROOT,capture_output=True)
             self.assertNotEqual(again.returncode,0)
+
+    def test_default_pytest_discovery_excludes_optional_engine_integrations(self):
+        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',
+                   PYTHONIOENCODING='utf-8')
+        result = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q'], cwd=ROOT,
+                                env=env, capture_output=True, text=True, encoding='utf-8', timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('tests/test_audit.py', result.stdout)
+        self.assertNotIn('integrations/test_engines.py', result.stdout)

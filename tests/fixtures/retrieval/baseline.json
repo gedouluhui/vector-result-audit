@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "metric": "l2",
+  "k": 2,
+  "min_recall": 1.0,
+  "corpus": [
+    {"id": "closest", "vector": [0]},
+    {"id": "tie-east", "vector": [1]},
+    {"id": "tie-west", "vector": [-1]}
+  ],
+  "queries": [
+    {
+      "id": "example-query",
+      "vector": [0],
+      "eligible_ids": null,
+      "results": [{"id": "closest"}, {"id": "tie-east"}]
+    }
+  ]
+}

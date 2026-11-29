@@ -1,14 +1,14 @@
 """Bounded top-k contract checks with strict-neighbor-preserving tie credit."""
 import heapq
-from .schema import DEFAULT_MAX_WORK, validate_snapshot
-from .distance import reference, NUMERICAL_POLICY
-from .context import context_fingerprint
+from .schema import DEFAULT_MAX_WORK
+from .distance import reference, reference_prepared, NUMERICAL_POLICY
+from .preparation import prepare_snapshot, validate_chunk_size
 
 VERSION = "0.2.3"
 RANK_POLICY = "exhaustive binary64 with bounded top-k evidence; exact rank-value ties; cosine ranked by negative direct similarity; score tolerance does not change ranks"
 
 
-def _query(data, query):
+def _query(data, query, *, corpus_chunks=None, query_vector=None):
     k, metric = data["k"], data["metric"]
     # Retain at most k eligible candidates. The corpus index is the canonical
     # stable tie breaker used by the previous exhaustive sorted implementation.
@@ -20,28 +20,36 @@ def _query(data, query):
     distinct_ranks = set()
     rank_heap = []
     scalar_work = 0
-    for index, item in enumerate(data["corpus"]):
-        rid = item["id"]
-        values = reference(query["vector"], item["vector"], metric, data["score_kind"])
-        scalar_work += len(item["vector"])
-        if rid in returned_ids:
-            references[rid] = values
-        if eligible is not None and rid not in eligible:
-            continue
-        distance, rank, _ = values
-        # At most k items can precede the kth rank, so k+1 distinct values
-        # suffice to retain the first rank strictly above a tied boundary.
-        if rank not in distinct_ranks:
-            distinct_ranks.add(rank)
-            heapq.heappush(rank_heap, -rank)
-            if len(distinct_ranks) > k + 1:
-                distinct_ranks.remove(-heapq.heappop(rank_heap))
-        # Negative keys make the worst retained candidate the heap root.
-        candidate = (-rank, -index, rid, distance)
-        if len(top) < k:
-            heapq.heappush(top, candidate)
-        elif (rank, index) < (-top[0][0], -top[0][1]):
-            heapq.heapreplace(top, candidate)
+    chunks = ((data["corpus"], None),) if corpus_chunks is None else corpus_chunks
+    start = 0
+    for items, vectors in chunks:
+        for offset, item in enumerate(items):
+            index = start + offset
+            rid = item["id"]
+            if query_vector is None:
+                values = reference(query["vector"], item["vector"], metric, data["score_kind"])
+            else:
+                values = reference_prepared(query_vector, vectors[offset], metric, data["score_kind"])
+            scalar_work += len(item["vector"])
+            if rid in returned_ids:
+                references[rid] = values
+            if eligible is not None and rid not in eligible:
+                continue
+            distance, rank, _ = values
+            # At most k items can precede the kth rank, so k+1 distinct values
+            # suffice to retain the first rank strictly above a tied boundary.
+            if rank not in distinct_ranks:
+                distinct_ranks.add(rank)
+                heapq.heappush(rank_heap, -rank)
+                if len(distinct_ranks) > k + 1:
+                    distinct_ranks.remove(-heapq.heappop(rank_heap))
+            # Negative keys make the worst retained candidate the heap root.
+            candidate = (-rank, -index, rid, distance)
+            if len(top) < k:
+                heapq.heappush(top, candidate)
+            elif (rank, index) < (-top[0][0], -top[0][1]):
+                heapq.heapreplace(top, candidate)
+        start += len(items)
     ordered = sorted(top, key=lambda item: (-item[0], -item[1]))
     m = min(k, eligible_count)
     threshold = -ordered[m - 1][0] if m else None
@@ -143,15 +151,18 @@ def _query(data, query):
             "findings": findings, "observations": observations, "rows": evidence}
 
 
-def audit_snapshot(data, *, max_work=DEFAULT_MAX_WORK):
-    """Audit caller-declared data. PASS does not certify snapshot provenance."""
-    data = validate_snapshot(data, max_work=max_work)
-    queries = [_query(data, query) for query in data["queries"]]
+def audit_prepared_snapshot(prepared, *, chunk_size=None):
+    """Audit a prepared private snapshot without repeating validation/context work."""
+    validate_chunk_size(chunk_size)
+    data = prepared.data
+    queries = [_query(data, query, corpus_chunks=prepared.corpus_chunks(chunk_size),
+                      query_vector=query_vector)
+               for query, query_vector in zip(data["queries"], prepared.query_vectors)]
     findings = [f for q in queries for f in q["findings"]]
     recalls = [q["recall"] for q in queries if q["recall"] is not None]
     quality = sum(f["code"] == "recall_budget" for f in findings)
     return {"schema_version": 2, "report_type": "audit", "tool_version": VERSION,
-            "numerical_policy": NUMERICAL_POLICY, "context_fingerprint": context_fingerprint(data),
+            "numerical_policy": NUMERICAL_POLICY, "context_fingerprint": prepared.fingerprint,
             "status": "FAIL" if findings else "PASS",
             "metric": data["metric"], "score_kind": data["score_kind"], "rank_policy": RANK_POLICY,
             "coverage": {"recall_threshold": data["min_recall"],
@@ -168,3 +179,10 @@ def audit_snapshot(data, *, max_work=DEFAULT_MAX_WORK):
                         "contract_violations": len(findings) - quality, "recall_budget_failures": quality,
                         "mean_recall": sum(recalls) / len(recalls) if recalls else None},
             "queries": queries}
+
+
+def audit_snapshot(data, *, max_work=DEFAULT_MAX_WORK, chunk_size=None):
+    """Audit caller-declared data. PASS does not certify snapshot provenance."""
+    validate_chunk_size(chunk_size)
+    prepared = prepare_snapshot(data, max_work=max_work)
+    return audit_prepared_snapshot(prepared, chunk_size=chunk_size)

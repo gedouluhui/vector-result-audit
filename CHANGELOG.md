@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an explicit pytest retrieval-capture gate with SHA256-bound provenance manifests, bounded reads, and paired JSON/HTML publication with ordinary-failure rollback.
+- Reuse validated/canonical contexts and call-scoped normalized vectors; add invariant corpus chunking to audit/compare.
+- Add a fixed 10k-document/50-query/10-dimension benchmark with a conservative 30-second local threshold.
+
 ## 0.2.3 — 2026-11-28
 
 - Bound retrieval-audit memory and reject over-budget corpus/query fixtures before expansion.

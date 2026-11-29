@@ -1,7 +1,8 @@
 """Compare original snapshots only after establishing an identical context."""
-from .audit import audit_snapshot, VERSION
-from .context import canonical_context, canonical_bytes
-from .schema import validate_snapshot, _number, InputError, DEFAULT_MAX_WORK
+from .audit import audit_prepared_snapshot, VERSION
+from .context import canonical_bytes
+from .preparation import prepare_snapshot, validate_chunk_size
+from .schema import _number, InputError, DEFAULT_MAX_WORK
 
 
 def _finding_keys(query):
@@ -10,21 +11,23 @@ def _finding_keys(query):
             for item in query["findings"]}
 
 
-def compare_snapshots(baseline, candidate, *, max_recall_drop=0.0, max_work=DEFAULT_MAX_WORK):
+def compare_snapshots(baseline, candidate, *, max_recall_drop=0.0, max_work=DEFAULT_MAX_WORK,
+                      chunk_size=None):
     """FAIL for an invalid candidate or any per-query recall loss beyond budget.
 
     Each input has its own max_work limit; total comparison work may be twice it.
     This is a deterministic regression gate, not a statistical significance test.
     """
     allowed = _number(max_recall_drop, "max_recall_drop", 0, 1)
-    before = validate_snapshot(baseline, max_work=max_work)
-    after = validate_snapshot(candidate, max_work=max_work)
-    a, b = canonical_context(before), canonical_context(after)
+    validate_chunk_size(chunk_size)
+    before = prepare_snapshot(baseline, max_work=max_work)
+    after = prepare_snapshot(candidate, max_work=max_work)
+    a, b = before.context, after.context
     for key in ("policies", "corpus", "queries"):
         if canonical_bytes(a[key]) != canonical_bytes(b[key]):
             raise InputError(f"incomparable {key}: corpus, queries, eligibility and audit policies must match; only results may change")
-    old = audit_snapshot(before, max_work=max_work)
-    new = audit_snapshot(after, max_work=max_work)
+    old = audit_prepared_snapshot(before, chunk_size=chunk_size)
+    new = audit_prepared_snapshot(after, chunk_size=chunk_size)
     old_by_id = {q["id"]: q for q in old["queries"]}
     changes = []
     for q in new["queries"]:
@@ -38,7 +41,7 @@ def compare_snapshots(baseline, candidate, *, max_recall_drop=0.0, max_work=DEFA
     regressions = sum(q["recall_regression"] for q in changes)
     return {"schema_version": 2, "report_type": "comparison", "tool_version": VERSION,
             "status": "FAIL" if regressions or new["status"] == "FAIL" else "PASS",
-            "context_fingerprint": new["context_fingerprint"], "numerical_policy": new["numerical_policy"],
+            "context_fingerprint": after.fingerprint, "numerical_policy": new["numerical_policy"],
             "max_recall_drop": allowed, "baseline_status": old["status"], "candidate_status": new["status"],
             "summary": {"query_count": len(changes), "recall_regressions": regressions,
                         "added_findings": sum(len(q["added_findings"]) for q in changes),

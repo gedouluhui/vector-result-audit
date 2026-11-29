@@ -24,8 +24,14 @@ def render_comparison_html(report):
     for index, query in enumerate(report["candidate_audit"]["queries"]):
         parts.append(query_html(query, index))
     parts.append('<footer>Vector Result Audit · Compare original snapshots, not unverified report summaries.')
-    for key, label in (("baseline_input_sha256", "Baseline bytes SHA256"), ("candidate_input_sha256", "Candidate bytes SHA256")):
+    for key, label in (("baseline_input_sha256", "Baseline bytes SHA256"),
+                       ("candidate_input_sha256", "Candidate bytes SHA256"),
+                       ("manifest_sha256", "Capture manifest SHA256")):
         if key in report:
             parts.append(f'<p class="mono">{label}: {_text(report[key])}</p>')
+    for side, label in (("baseline", "Baseline capture"), ("candidate", "Candidate capture")):
+        capture = report.get(f"{side}_capture")
+        if capture:
+            parts.append(f'<p>{label}: {_text(capture["capture_id"])} | {_text(capture["captured_at"])} | producer {_text(capture["producer"])}</p>')
     parts.append('</footer>')
     return document("Vector Result Audit — regression evidence", ''.join(parts))
