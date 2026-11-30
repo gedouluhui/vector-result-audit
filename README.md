@@ -82,6 +82,24 @@ A manifest binds exact snapshot bytes and capture metadata together:
 
 Paths resolve relative to the manifest. Recompute SHA256 after any capture-byte change; a mismatch is ERROR, not a silently refreshed baseline. Capture timestamps require a timezone. The artifact records manifest/input hashes, capture IDs/producers/timestamps, verdicts, missing-neighbor witnesses and the full comparison when available. It never copies raw vectors. Review IDs and capture metadata before sharing.
 
+### Create and promote capture evidence
+
+The same contract is available without pytest. Capture two comparable original snapshots, then publish a PASS gate artifact only while every bound file is unchanged:
+
+```sh
+vector-audit capture-manifest before.json after.json capture-manifest.json \
+  --baseline-capture-id run-1 --candidate-capture-id run-2 \
+  --captured-at 2026-01-01T00:00:00Z --producer capture-job
+python -m pytest -p vector_result_audit.pytest_plugin \
+  --retrieval-manifest capture-manifest.json --retrieval-artifact-dir gate-evidence -q
+vector-audit promote gate-evidence/retrieval-regression.json \
+  --manifest capture-manifest.json --out promoted-evidence
+```
+
+The Python API exposes `capture_manifest(...)` (also `create_capture_manifest`) and `promote_artifact(...)` (also `promote`). API capture metadata accepts independent timezone-qualified baseline/candidate capture objects, including JSON-safe `parameters`; neither metadata nor parameters may contain vectors. Generated paths are portable relative paths. Aliased baseline/candidate inputs, output/input aliases and incomparable contexts are rejected.
+
+Promotion requires a canonical, schema-1 `pytest_retrieval_gate` artifact with PASS status, matching manifest SHA256, capture provenance, input hashes and full comparison evidence. It rereads and revalidates both current snapshots and recomputes the comparison. A one-byte change to the artifact, manifest, baseline or candidate is ERROR / exit 2; it is never silently accepted or refreshed. Use `--force` only for explicit recapture or replacement of existing report files, never to waive a hash check. Promotion regenerates escaped HTML and vector-free JSON from verified evidence and adds `promotion.json`; it does not copy untrusted artifact bytes. Its three file writes are atomic individually, not one transaction.
+
 ## From actual retrieval results
 
 The core remains dependency-free. Data-only adapters accept real library results without connecting to a service:

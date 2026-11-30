@@ -24,6 +24,22 @@ vector-audit check audit-demo/broken.json --json findings.json --html findings.h
 
 三个邻居距离0、1、1，要top2却返回后两个，召回是0.5而非1；另一种合法边界并列项不能被误报成缺失。
 
+## 采集清单与证据晋升
+
+无pytest依赖时也可创建精确字节绑定的采集清单；只有PASS制品且当前输入仍匹配时才允许晋升：
+
+```sh
+vector-audit capture-manifest before.json after.json capture-manifest.json \
+  --baseline-capture-id run-1 --candidate-capture-id run-2 \
+  --captured-at 2026-01-01T00:00:00Z --producer capture-job
+python -m pytest -p vector_result_audit.pytest_plugin \
+  --retrieval-manifest capture-manifest.json --retrieval-artifact-dir gate-evidence -q
+vector-audit promote gate-evidence/retrieval-regression.json \
+  --manifest capture-manifest.json --out promoted-evidence
+```
+
+Python API为`capture_manifest`／`create_capture_manifest`和`promote_artifact`／`promote`。两侧capture元数据可独立提供，时间必须带时区；清单及parameters不得含向量。路径为可移植相对路径，输入／输出别名和不可比上下文均拒绝。晋升重新读取并核验manifest、baseline、candidate和完整比较证据；制品、清单或任一快照改动一个字节都会ERROR／退出2，不会静默刷新。晋升从已核验证据重新生成无向量JSON与转义HTML，并写入`promotion.json`，不复制不可信制品原文。三个文件各自原子写，不是跨文件事务。
+
 ## 运行真实库对照
 
 独立Python3.12环境中：
