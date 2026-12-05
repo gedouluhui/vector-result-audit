@@ -1,8 +1,8 @@
 """Compare original snapshots only after establishing an identical context."""
-from .audit import audit_prepared_snapshot, VERSION
+from .audit import VERSION, audit_prepared_snapshot
 from .context import canonical_bytes
 from .preparation import prepare_snapshot, validate_chunk_size
-from .schema import _number, InputError, DEFAULT_MAX_WORK
+from .schema import DEFAULT_MAX_WORK, InputError, _number
 
 
 def _finding_keys(query):

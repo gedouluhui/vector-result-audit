@@ -1,8 +1,8 @@
 """The local benchmark fixture is fixed, deterministic, and within the default budget."""
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "benchmark_retrieval.py"

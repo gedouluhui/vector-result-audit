@@ -1,5 +1,5 @@
 """Standalone regression evidence, using the same candidate audit renderer."""
-from .report import document, query_html, _text, _number
+from .report import _number, _text, document, query_html
 
 
 def render_comparison_html(report):

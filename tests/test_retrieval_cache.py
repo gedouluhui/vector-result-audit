@@ -4,12 +4,13 @@ import inspect
 import sys
 import unittest
 
+from test_audit import snapshot
+
 from vector_result_audit import audit_snapshot, compare_snapshots
 from vector_result_audit.audit import _query
 from vector_result_audit.context import canonical_context
 from vector_result_audit.distance import _normalized
 from vector_result_audit.schema import validate_snapshot
-from test_audit import snapshot
 
 
 def _count_calls(function, callback):

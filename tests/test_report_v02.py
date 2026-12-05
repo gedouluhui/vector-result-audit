@@ -1,10 +1,12 @@
 import unittest
 from html.parser import HTMLParser
+
+from test_audit import snapshot
+
 from vector_result_audit import audit_snapshot
 from vector_result_audit.compare import compare_snapshots
 from vector_result_audit.report import render_html
 from vector_result_audit.report_compare import render_comparison_html
-from test_audit import snapshot
 
 
 class Links(HTMLParser):

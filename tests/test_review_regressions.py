@@ -1,13 +1,14 @@
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from test_audit import snapshot
-from vector_result_audit import audit_snapshot, InputError
+
+from vector_result_audit import InputError, audit_snapshot
 from vector_result_audit.report import render_html
 from vector_result_audit.schema import validate_snapshot
 

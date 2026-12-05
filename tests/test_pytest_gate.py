@@ -2,12 +2,11 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
 from test_audit import snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +47,7 @@ def _run_gate(folder, manifest, artifact_dir=None):
     target.write_text(
         "import os\nfrom pathlib import Path\n"
         "def test_target_runs_after_a_passing_gate():\n"
-        f"    Path(os.environ['GATE_MARKER']).write_text('ran', encoding='utf-8')\n"
+        "    Path(os.environ['GATE_MARKER']).write_text('ran', encoding='utf-8')\n"
         "    assert True\n",
         encoding="utf-8",
     )
@@ -142,6 +141,7 @@ def test_changed_capture_bytes_do_not_bypass_manifest_hash(tmp_path):
 
 def test_manifest_and_snapshot_reads_are_bounded_before_allocation(tmp_path, monkeypatch):
     from pathlib import Path
+
     from vector_result_audit import pytest_plugin as plugin
 
     before, after = _comparable_pair()

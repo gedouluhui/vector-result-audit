@@ -1,8 +1,9 @@
 """Generate the public synthetic report from the actual comparison implementation."""
 import argparse
 import copy
-from pathlib import Path
 import sys
+from pathlib import Path
+
 from vector_result_audit import compare_snapshots
 from vector_result_audit.cli import demo_snapshots
 from vector_result_audit.output import atomic_write

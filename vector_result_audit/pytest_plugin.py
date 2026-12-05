@@ -5,18 +5,26 @@ imported by the runtime package and pytest remains an optional test dependency.
 """
 import json
 import os
-from pathlib import Path
 import shutil
 import tempfile
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from .audit import VERSION
-from .capture import (ARTIFACT_HTML, ARTIFACT_JSON, MAX_BYTES, _bound_comparison,
-                      _read_limited, capture_metadata, discover_manifest_paths,
-                      load_manifest, verified_snapshot)
+from .capture import (
+    ARTIFACT_HTML,
+    ARTIFACT_JSON,
+    MAX_BYTES,  # noqa: F401  (read as plugin.MAX_BYTES by tests/test_pytest_gate.py)
+    _bound_comparison,
+    capture_metadata,
+    discover_manifest_paths,
+    load_manifest,
+    verified_snapshot,
+)
 from .output import preflight
-from .report import document, _text
+from .report import _text, document
 from .report_compare import render_comparison_html
 from .schema import DEFAULT_MAX_WORK, InputError
 
@@ -140,7 +148,7 @@ def _write_artifact(artifact, directory, protected_paths):
 def run_retrieval_gate(manifest_path, artifact_dir, *, max_work=DEFAULT_MAX_WORK,
                        max_recall_drop=0.0):
     """Run the gate and always persist JSON/HTML evidence for the outcome."""
-    artifact = {"schema_version": 1, "artifact_type": "pytest_retrieval_gate",
+    artifact: dict[str, Any] = {"schema_version": 1, "artifact_type": "pytest_retrieval_gate",
                 "tool_version": VERSION, "status": "ERROR", "manifest_sha256": None,
                 "provenance": {}, "inputs": {}, "comparison": None, "error": None}
     protected = [Path(manifest_path), *discover_manifest_paths(manifest_path)]

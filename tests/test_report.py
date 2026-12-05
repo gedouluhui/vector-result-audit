@@ -1,6 +1,8 @@
 import unittest
 from html.parser import HTMLParser
+
 from test_audit import snapshot
+
 from vector_result_audit import audit_snapshot
 from vector_result_audit.report import render_html
 

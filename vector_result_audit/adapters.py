@@ -1,6 +1,14 @@
 """Data-only conversions. No engine imports, connections or ID guessing."""
 import sys
-from .schema import InputError, _identifier, _number, validate_snapshot, DEFAULT_MAX_WORK, MAX_RESULT_ROWS
+
+from .schema import (
+    DEFAULT_MAX_WORK,
+    MAX_RESULT_ROWS,
+    InputError,
+    _identifier,
+    _number,
+    validate_snapshot,
+)
 
 
 def _mapping(id_map, *, faiss=False):
@@ -50,12 +58,12 @@ def faiss_rows(labels, scores, *, id_map):
     """
     mapping = _mapping(id_map, faiss=True)
     labels, scores = _matrix(labels, "labels"), _matrix(scores, "scores")
-    if len(labels) != len(scores) or any(len(a) != len(b) for a,b in zip(labels,scores)):
+    if len(labels) != len(scores) or any(len(a) != len(b) for a,b in zip(labels,scores, strict=True)):
         raise InputError("labels and scores must have identical shape")
     output = []
-    for ids, values in zip(labels, scores):
+    for ids, values in zip(labels, scores, strict=True):
         rows = []
-        for label, score in zip(ids, values):
+        for label, score in zip(ids, values, strict=True):
             if type(label) is not int:
                 raise InputError("Faiss labels must be integers, not booleans/floats")
             if label == -1:
@@ -71,7 +79,7 @@ def faiss_rows(labels, scores, *, id_map):
 def qdrant_rows(points, *, id_map):
     """Convert QueryResponse.points (ScoredPoints or id/score dicts) for one query."""
     mapping = _mapping(id_map)
-    if not isinstance(points, (list, tuple)) or len(points) > MAX_RESULT_ROWS:
+    if not isinstance(points, list | tuple) or len(points) > MAX_RESULT_ROWS:
         raise InputError("Qdrant points must be a bounded list/tuple")
     rows = []
     for point in points:
@@ -90,6 +98,6 @@ def attach_results(snapshot, rows, *, max_work=DEFAULT_MAX_WORK):
     data = validate_snapshot(snapshot, max_work=max_work)
     if not isinstance(rows, list) or len(rows) != len(data["queries"]):
         raise InputError("one result list is required for every query; no truncating zip")
-    for query, result in zip(data["queries"], rows):
+    for query, result in zip(data["queries"], rows, strict=True):
         query["results"] = result
     return validate_snapshot(data, max_work=max_work)

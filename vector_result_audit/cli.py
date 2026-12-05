@@ -2,15 +2,15 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from . import __version__, audit_snapshot
 from .capture import capture_manifest, default_capture, discover_manifest_paths, promote_artifact
 from .compare import compare_snapshots
+from .output import OutputError, atomic_write, emit, emit_error_to_stderr, preflight, protect_stdout
 from .report import render_html
 from .report_compare import render_comparison_html
-from .output import preflight, protect_stdout, atomic_write, emit, emit_error_to_stderr, OutputError
 from .schema import DEFAULT_MAX_WORK, InputError, read_snapshot
 
 
@@ -52,16 +52,16 @@ def main(argv=None):
         command.add_argument("--html", dest="html_path", type=Path)
         command.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
         command.add_argument("--force", action="store_true", help="replace report files, never inputs")
-    capture = commands.add_parser("capture-manifest", help="bind two comparable captures by exact bytes")
-    capture.add_argument("baseline", type=Path)
-    capture.add_argument("candidate", type=Path)
-    capture.add_argument("manifest", type=Path)
-    capture.add_argument("--baseline-capture-id")
-    capture.add_argument("--candidate-capture-id")
-    capture.add_argument("--captured-at", help="timezone-qualified ISO 8601 timestamp for both captures")
-    capture.add_argument("--producer", help="capture producer identifier")
-    capture.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
-    capture.add_argument("--force", action="store_true", help="replace the manifest, never snapshots")
+    capture_cmd = commands.add_parser("capture-manifest", help="bind two comparable captures by exact bytes")
+    capture_cmd.add_argument("baseline", type=Path)
+    capture_cmd.add_argument("candidate", type=Path)
+    capture_cmd.add_argument("manifest", type=Path)
+    capture_cmd.add_argument("--baseline-capture-id")
+    capture_cmd.add_argument("--candidate-capture-id")
+    capture_cmd.add_argument("--captured-at", help="timezone-qualified ISO 8601 timestamp for both captures")
+    capture_cmd.add_argument("--producer", help="capture producer identifier")
+    capture_cmd.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
+    capture_cmd.add_argument("--force", action="store_true", help="replace the manifest, never snapshots")
     promote_cmd = commands.add_parser("promote", help="publish a still-valid PASS retrieval artifact")
     promote_cmd.add_argument("artifact", type=Path)
     promote_cmd.add_argument("--manifest", required=True, type=Path)

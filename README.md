@@ -1,6 +1,10 @@
 # Vector Result Audit
 
 [![CI](https://github.com/gedouluhui/vector-result-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/gedouluhui/vector-result-audit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/gedouluhui/vector-result-audit?label=release&sort=semver)](https://github.com/gedouluhui/vector-result-audit/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/gedouluhui/vector-result-audit/blob/main/pyproject.toml)
+[![License](https://img.shields.io/github/license/gedouluhui/vector-result-audit)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/vector-result-audit/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/vector-result-audit)
 
 **Catch a broken retrieval export before it becomes a RAG regression.**
 

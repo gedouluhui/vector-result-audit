@@ -1,11 +1,11 @@
 """Dependency-free, byte-bound capture manifests and PASS-artifact promotion."""
-from datetime import datetime, timezone
 import hashlib
 import json
 import math
 import os
-from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from .audit import VERSION
 from .compare import compare_snapshots
@@ -31,7 +31,7 @@ def _type_strict_equal(left, right):
             _type_strict_equal(left[key], right[key]) for key in left)
     if isinstance(left, list):
         return len(left) == len(right) and all(
-            _type_strict_equal(a, b) for a, b in zip(left, right))
+            _type_strict_equal(a, b) for a, b in zip(left, right, strict=True))
     return left == right
 
 
@@ -325,7 +325,7 @@ def promote_artifact(artifact_path, manifest_path, output_dir, *, outputs=None,
                "manifest_sha256": manifest_hash, "baseline_sha256": manifest["baseline"]["sha256"],
                "candidate_sha256": manifest["candidate"]["sha256"], "vectors_included": False}
     texts = (promoted_text, render_comparison_html(comparison), json_text(receipt))
-    for path, text in zip(paths, texts):
+    for path, text in zip(paths, texts, strict=True):
         atomic_write(path, text, force)
     return receipt
 

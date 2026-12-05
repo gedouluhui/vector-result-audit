@@ -14,3 +14,9 @@ audit-demo/
 engine-demo/
 .pytest-retrieval-audit/
 retrieval-gate-evidence/
+
+# pytest scratch output
+.tmp-run/
+
+# Internal planning notes
+.superpowers/

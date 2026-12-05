@@ -1,17 +1,18 @@
 """Mandatory optional-integration suite: missing engines are ERROR, never skip."""
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+
 import faiss
 import numpy as np
 from qdrant_client import QdrantClient, models
 
 from vector_result_audit import audit_snapshot, compare_snapshots
-from vector_result_audit.adapters import faiss_rows, qdrant_rows, attach_results
+from vector_result_audit.adapters import attach_results, faiss_rows, qdrant_rows
 
 
 def base_case(metric):

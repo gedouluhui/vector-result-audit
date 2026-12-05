@@ -1,9 +1,11 @@
 import copy
 import json
 import unittest
-from vector_result_audit import audit_snapshot, InputError
-from vector_result_audit.schema import validate_snapshot
+
 from test_audit import snapshot
+
+from vector_result_audit import InputError, audit_snapshot
+from vector_result_audit.schema import validate_snapshot
 
 
 def codes(report):
@@ -117,7 +119,7 @@ class ContextIdentity(unittest.TestCase):
         self.assertEqual(self.fingerprint(a), self.fingerprint(b))
 
     def test_all_eligible_context_does_not_expand_cartesian_ids(self):
-        from vector_result_audit.context import canonical_context, canonical_bytes
+        from vector_result_audit.context import canonical_bytes, canonical_context
         data = snapshot([])
         data['corpus'] = [{'id':str(i) + 'x'*200, 'vector':[i]} for i in range(60)]
         data['queries'] = [{'id':str(i), 'vector':[0], 'eligible_ids':None, 'results':[]} for i in range(40)]
