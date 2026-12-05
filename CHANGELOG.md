@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+- Add dependency-free CLI/API capture manifests with exact-byte SHA256, portable relative paths, timezone-qualified provenance, alias/incomparable-context rejection and vector-free metadata.
+- Add PASS-artifact promotion that revalidates current baseline/candidate bytes and full comparison evidence, rejects one-byte mutations, and regenerates vector-free JSON/HTML plus a hash receipt.
+- Preserve the existing single-manifest pytest gate through shared capture primitives and run CI on `v*` tags as well as branch pushes and pull requests.
+
 ## 0.2.3 — 2026-11-28
 
 - Bound retrieval-audit memory and reject over-budget corpus/query fixtures before expansion.

@@ -1,6 +1,7 @@
 """Canonical identity for validated original snapshots, excluding results."""
 import hashlib
 import json
+
 from .distance import NUMERICAL_POLICY
 
 POLICY_KEYS = ("metric", "k", "score_kind", "score_atol", "score_rtol", "min_recall",

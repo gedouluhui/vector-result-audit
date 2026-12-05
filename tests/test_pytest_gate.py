@@ -2,12 +2,11 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
 from test_audit import snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,17 +41,17 @@ def _write_manifest(folder, before, after, *, producer="offline-test"):
     return path
 
 
-def _run_gate(folder, manifest):
+def _run_gate(folder, manifest, artifact_dir=None):
     target = folder / "test_gate_target.py"
     marker = folder / "target-ran.txt"
     target.write_text(
         "import os\nfrom pathlib import Path\n"
         "def test_target_runs_after_a_passing_gate():\n"
-        f"    Path(os.environ['GATE_MARKER']).write_text('ran', encoding='utf-8')\n"
+        "    Path(os.environ['GATE_MARKER']).write_text('ran', encoding='utf-8')\n"
         "    assert True\n",
         encoding="utf-8",
     )
-    artifacts = folder / "artifacts"
+    artifacts = Path(artifact_dir) if artifact_dir is not None else folder / "artifacts"
     env = dict(os.environ, PYTHONPATH=str(ROOT), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
                PYTHONIOENCODING="utf-8", GATE_MARKER=str(marker))
     command = [sys.executable, "-m", "pytest", "-p", PLUGIN,
@@ -142,6 +141,7 @@ def test_changed_capture_bytes_do_not_bypass_manifest_hash(tmp_path):
 
 def test_manifest_and_snapshot_reads_are_bounded_before_allocation(tmp_path, monkeypatch):
     from pathlib import Path
+
     from vector_result_audit import pytest_plugin as plugin
 
     before, after = _comparable_pair()
@@ -230,6 +230,34 @@ def test_repository_readme_manifest_is_hash_bound_and_comparable(tmp_path):
     assert report["status"] == "PASS", report["error"]
     assert report["comparison"]["queries"][0]["recall_delta"] == 0.0
     assert (tmp_path / "artifacts" / ARTIFACT_HTML).is_file()
+
+
+def test_malformed_manifest_cannot_replace_discovered_snapshot_at_artifact_path(tmp_path):
+    before, after = _comparable_pair()
+    artifacts = tmp_path / "plugin-gate"
+    artifacts.mkdir()
+    candidate = artifacts / ARTIFACT_JSON
+    candidate.write_text(json.dumps(after), encoding="utf-8")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(before), encoding="utf-8")
+    manifest = tmp_path / "capture-manifest.json"
+    manifest.write_text(json.dumps({
+        "schema_version": 1,
+        "baseline": {"path": baseline.name, "sha256": _sha(baseline),
+                     "capture": _capture("baseline")},
+        "candidate": {"path": "plugin-gate/" + ARTIFACT_JSON, "sha256": _sha(candidate),
+                      "capture": _capture("candidate")},
+    }), encoding="utf-8")
+    manifest.write_bytes(manifest.read_bytes().rstrip()[:-1])  # Truncated; paths remain discoverable.
+    original = candidate.read_bytes()
+
+    result, _, marker = _run_gate(tmp_path, manifest, artifacts)
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "retrieval gate: ERROR" in result.stdout
+    assert not marker.exists()
+    assert candidate.read_bytes() == original
+    assert not (artifacts / ARTIFACT_HTML).exists()
 
 
 def test_manifest_requires_capture_provenance(tmp_path):

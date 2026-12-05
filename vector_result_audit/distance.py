@@ -1,5 +1,6 @@
 """Binary64 reference with direct scores and stable cosine normalization."""
 import math
+
 from .schema import InputError
 
 NUMERICAL_POLICY = "binary64-scaled-cosine-v2"
@@ -23,13 +24,13 @@ def reference_prepared(a, b, metric, score_kind=None):
     """
     if metric == "l2":
         distance = rank = math.dist(a, b)
-        score = math.fsum((x - y) ** 2 for x, y in zip(a, b)) if score_kind == "squared_l2" else distance
+        score = math.fsum((x - y) ** 2 for x, y in zip(a, b, strict=False)) if score_kind == "squared_l2" else distance
     elif metric == "inner_product":
-        dot = math.fsum(x * y for x, y in zip(a, b))
+        dot = math.fsum(x * y for x, y in zip(a, b, strict=False))
         distance = rank = -dot
         score = dot if score_kind == "dot" else -dot
     elif metric == "cosine":
-        similarity = max(-1.0, min(1.0, math.fsum(x * y for x, y in zip(a, b))))
+        similarity = max(-1.0, min(1.0, math.fsum(x * y for x, y in zip(a, b, strict=False))))
         distance, rank = 1.0 - similarity, -similarity
         score = similarity if score_kind == "cosine_similarity" else distance
     else:

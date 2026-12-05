@@ -1,6 +1,6 @@
 """One validated retrieval context with reusable, numerically equivalent vectors."""
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
 
 from .context import canonical_bytes, canonical_context
 from .distance import _normalized

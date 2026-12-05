@@ -1,9 +1,11 @@
 import copy
 import unittest
 from types import SimpleNamespace
-from vector_result_audit import InputError, audit_snapshot
-from vector_result_audit.adapters import faiss_rows, qdrant_rows, attach_results
+
 from test_audit import snapshot
+
+from vector_result_audit import InputError, audit_snapshot
+from vector_result_audit.adapters import attach_results, faiss_rows, qdrant_rows
 
 
 class AdapterTests(unittest.TestCase):

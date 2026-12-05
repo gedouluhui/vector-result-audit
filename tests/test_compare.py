@@ -1,8 +1,10 @@
 import copy
 import unittest
+
+from test_audit import snapshot
+
 from vector_result_audit import InputError
 from vector_result_audit.compare import compare_snapshots
-from test_audit import snapshot
 
 
 class ComparisonTests(unittest.TestCase):

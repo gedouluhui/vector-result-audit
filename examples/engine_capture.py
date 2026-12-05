@@ -5,13 +5,13 @@ not evidence of upstream engine defects. No server connection or model download.
 """
 import argparse
 import copy
-from importlib.metadata import version
 import json
-from pathlib import Path
 import sys
+from importlib.metadata import version
+from pathlib import Path
 
 from vector_result_audit import audit_snapshot, compare_snapshots
-from vector_result_audit.adapters import faiss_rows, qdrant_rows, attach_results
+from vector_result_audit.adapters import attach_results, faiss_rows, qdrant_rows
 from vector_result_audit.output import atomic_write
 from vector_result_audit.report import render_html
 from vector_result_audit.report_compare import render_comparison_html

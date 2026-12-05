@@ -2,14 +2,15 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from . import __version__, audit_snapshot
+from .capture import capture_manifest, default_capture, discover_manifest_paths, promote_artifact
 from .compare import compare_snapshots
+from .output import OutputError, atomic_write, emit, emit_error_to_stderr, preflight, protect_stdout
 from .report import render_html
 from .report_compare import render_comparison_html
-from .output import preflight, atomic_write, emit, emit_error_to_stderr, OutputError
 from .schema import DEFAULT_MAX_WORK, InputError, read_snapshot
 
 
@@ -51,6 +52,23 @@ def main(argv=None):
         command.add_argument("--html", dest="html_path", type=Path)
         command.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
         command.add_argument("--force", action="store_true", help="replace report files, never inputs")
+    capture_cmd = commands.add_parser("capture-manifest", help="bind two comparable captures by exact bytes")
+    capture_cmd.add_argument("baseline", type=Path)
+    capture_cmd.add_argument("candidate", type=Path)
+    capture_cmd.add_argument("manifest", type=Path)
+    capture_cmd.add_argument("--baseline-capture-id")
+    capture_cmd.add_argument("--candidate-capture-id")
+    capture_cmd.add_argument("--captured-at", help="timezone-qualified ISO 8601 timestamp for both captures")
+    capture_cmd.add_argument("--producer", help="capture producer identifier")
+    capture_cmd.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
+    capture_cmd.add_argument("--force", action="store_true", help="replace the manifest, never snapshots")
+    promote_cmd = commands.add_parser("promote", help="publish a still-valid PASS retrieval artifact")
+    promote_cmd.add_argument("artifact", type=Path)
+    promote_cmd.add_argument("--manifest", required=True, type=Path)
+    promote_cmd.add_argument("--out", required=True, type=Path, help="promotion evidence directory")
+    promote_cmd.add_argument("--max-work", type=int, default=DEFAULT_MAX_WORK)
+    promote_cmd.add_argument("--max-recall-drop", type=float, default=None)
+    promote_cmd.add_argument("--force", action="store_true", help="replace promotion reports, never inputs")
     demo = commands.add_parser("demo", help="create synthetic normal/error controls and actual reports")
     demo.add_argument("--out", required=True, type=Path, help="new output directory; must not already exist")
     args = parser.parse_args(argv)
@@ -65,6 +83,31 @@ def main(argv=None):
                     atomic_write(args.out / (name + suffix), text)
                 outcomes[name] = report["status"]
             emit(_json({"status": "DEMO_READY", "synthetic": True, "audits": outcomes}))
+            return 0
+        if args.command == "capture-manifest":
+            protected_paths = [args.baseline, args.candidate, args.manifest]
+            metadata = {}
+            for side in ("baseline", "candidate"):
+                capture = default_capture(side)
+                capture_id = getattr(args, side + "_capture_id")
+                if capture_id is not None:
+                    capture["capture_id"] = capture_id
+                if args.captured_at is not None:
+                    capture["captured_at"] = args.captured_at
+                if args.producer is not None:
+                    capture["producer"] = args.producer
+                metadata[side + "_capture"] = capture
+            report = capture_manifest(args.baseline, args.candidate, args.manifest,
+                                      max_work=args.max_work, force=args.force, **metadata)
+            emit(_json(report))
+            return 0
+        if args.command == "promote":
+            protected_paths = [args.artifact, args.manifest]
+            protected_paths.extend(discover_manifest_paths(args.manifest))
+            report = promote_artifact(args.artifact, args.manifest, args.out,
+                                      max_work=args.max_work, max_recall_drop=args.max_recall_drop,
+                                      force=args.force)
+            emit(_json(report))
             return 0
         outputs = [path for path in (args.json_path, args.html_path) if path is not None]
         inputs = [args.input] if args.command == "check" else [args.baseline, args.candidate]
@@ -92,6 +135,7 @@ def main(argv=None):
         return 2
     except (InputError, OSError, UnicodeError) as exc:
         try:
+            protect_stdout(protected_paths)
             emit(_json({"status": "ERROR", "error": str(exc)}))
         except OutputError as output_exc:
             emit_error_to_stderr(_json({"status": "ERROR", "error": str(output_exc)}), protected_paths)

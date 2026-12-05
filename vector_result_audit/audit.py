@@ -1,8 +1,9 @@
 """Bounded top-k contract checks with strict-neighbor-preserving tie credit."""
 import heapq
-from .schema import DEFAULT_MAX_WORK
-from .distance import reference, reference_prepared, NUMERICAL_POLICY
+
+from .distance import NUMERICAL_POLICY, reference, reference_prepared
 from .preparation import prepare_snapshot, validate_chunk_size
+from .schema import DEFAULT_MAX_WORK
 
 VERSION = "0.2.4"
 RANK_POLICY = "exhaustive binary64 with bounded top-k evidence; exact rank-value ties; cosine ranked by negative direct similarity; score tolerance does not change ranks"
@@ -12,13 +13,13 @@ def _query(data, query, *, corpus_chunks=None, query_vector=None):
     k, metric = data["k"], data["metric"]
     # Retain at most k eligible candidates. The corpus index is the canonical
     # stable tie breaker used by the previous exhaustive sorted implementation.
-    top = []
+    top: list[tuple[float, int, str, float]] = []
     references = {}
     returned_ids = {row["id"] for row in query["results"]}
     eligible = set(query["eligible_ids"]) if query["eligible_ids"] is not None else None
     eligible_count = len(data["corpus"]) if eligible is None else len(eligible)
     distinct_ranks = set()
-    rank_heap = []
+    rank_heap: list[float] = []
     scalar_work = 0
     chunks = ((data["corpus"], None),) if corpus_chunks is None else corpus_chunks
     start = 0
@@ -29,6 +30,8 @@ def _query(data, query, *, corpus_chunks=None, query_vector=None):
             if query_vector is None:
                 values = reference(query["vector"], item["vector"], metric, data["score_kind"])
             else:
+                if vectors is None:
+                    raise ValueError('a prepared query vector requires captured corpus vectors')
                 values = reference_prepared(query_vector, vectors[offset], metric, data["score_kind"])
             scalar_work += len(item["vector"])
             if rid in returned_ids:
@@ -52,19 +55,23 @@ def _query(data, query, *, corpus_chunks=None, query_vector=None):
         start += len(items)
     ordered = sorted(top, key=lambda item: (-item[0], -item[1]))
     m = min(k, eligible_count)
-    threshold = -ordered[m - 1][0] if m else None
-    strict = {item[2] for item in ordered[:m] if -item[0] < threshold} if m else set()
-    # The nearest non-boundary ranks are the closest strict predecessor and
-    # the first retained distinct rank above the threshold. No list of all
-    # distances is needed, even when the boundary contains many ties.
-    gaps = []
     if m:
+        threshold = -ordered[m - 1][0]
+        strict = {item[2] for item in ordered[:m] if -item[0] < threshold}
+        # The nearest non-boundary ranks are the closest strict predecessor and
+        # the first retained distinct rank above the threshold. No list of all
+        # distances is needed, even when the boundary contains many ties.
+        gaps = []
         strict_ranks = [-item[0] for item in ordered[:m] if -item[0] < threshold]
         if strict_ranks:
             gaps.append(abs(max(strict_ranks) - threshold))
         successors = [rank for rank in distinct_ranks if rank > threshold]
         if successors:
             gaps.append(abs(min(successors) - threshold))
+    else:
+        threshold = None
+        strict = set()
+        gaps = []
     findings, observations, evidence = [], [], []
 
     def finding(code, row, detail):
@@ -157,7 +164,7 @@ def audit_prepared_snapshot(prepared, *, chunk_size=None):
     data = prepared.data
     queries = [_query(data, query, corpus_chunks=prepared.corpus_chunks(chunk_size),
                       query_vector=query_vector)
-               for query, query_vector in zip(data["queries"], prepared.query_vectors)]
+               for query, query_vector in zip(data["queries"], prepared.query_vectors, strict=True)]
     findings = [f for q in queries for f in q["findings"]]
     recalls = [q["recall"] for q in queries if q["recall"] is not None]
     quality = sum(f["code"] == "recall_budget" for f in findings)

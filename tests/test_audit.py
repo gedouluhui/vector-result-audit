@@ -1,9 +1,8 @@
 import copy
 import json
-import math
 import unittest
 
-from vector_result_audit import audit_snapshot, InputError
+from vector_result_audit import InputError, audit_snapshot
 
 
 def snapshot(results=None, **extra):

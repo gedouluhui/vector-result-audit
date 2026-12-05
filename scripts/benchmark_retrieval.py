@@ -5,15 +5,15 @@ import copy
 import hashlib
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from vector_result_audit import compare_snapshots
+from vector_result_audit import compare_snapshots  # noqa: E402  (after sys.path bootstrap)
 
 DOCUMENTS = 10_000
 QUERIES = 50

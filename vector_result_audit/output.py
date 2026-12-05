@@ -1,10 +1,11 @@
 """Local CLI filesystem and stdout boundaries; never write into an input."""
 import io
 import os
-from pathlib import Path
 import stat
 import sys
 import tempfile
+from pathlib import Path
+
 from .schema import InputError
 
 

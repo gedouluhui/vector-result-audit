@@ -1,10 +1,11 @@
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+
 from scripts.mutation_check import is_assertion_failure
 
 

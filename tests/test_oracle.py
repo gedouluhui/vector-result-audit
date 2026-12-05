@@ -1,9 +1,10 @@
 """Independent exact-rational oracle for real-valued retrieval contracts."""
+import random
+import unittest
 from fractions import Fraction
 from functools import cmp_to_key
 from itertools import combinations, product
-import random
-import unittest
+
 from vector_result_audit import audit_snapshot
 
 
@@ -12,10 +13,10 @@ def exact_rank(query, vector, metric):
     a = [Fraction(x) for x in query]
     b = [Fraction(x) for x in vector]
     if metric == "l2":
-        return sum((x - y) ** 2 for x, y in zip(a, b))
+        return sum((x - y) ** 2 for x, y in zip(a, b, strict=True))
     if metric == "inner_product":
-        return -sum(x * y for x, y in zip(a, b))
-    dot = sum(x * y for x, y in zip(a, b))
+        return -sum(x * y for x, y in zip(a, b, strict=True))
+    dot = sum(x * y for x, y in zip(a, b, strict=True))
     norm_product = sum(x * x for x in a) * sum(y * y for y in b)
     return dot, norm_product
 
@@ -128,19 +129,19 @@ class OracleTests(unittest.TestCase):
         checked = 0
         for metric in ("l2", "inner_product"):
             for qvalue in (-1, 0, 1):
-                distances = {key: (Fraction(value - qvalue) ** 2 if metric == "l2" else -Fraction(value * qvalue)) for key, value in zip(ids, values)}
+                distances = {key: (Fraction(value - qvalue) ** 2 if metric == "l2" else -Fraction(value * qvalue)) for key, value in zip(ids, values, strict=True)}
                 for mask in range(8):
                     eligible = [key for i, key in enumerate(ids) if mask & (1 << i)]
                     for k in (1, 2, 3):
                         m = min(k, len(eligible))
                         choices = list(combinations(eligible, m))
                         totals = [sum(distances[key] for key in choice) for choice in choices]
-                        best = [set(choice) for choice, total in zip(choices, totals) if total == min(totals)]
+                        best = [set(choice) for choice, total in zip(choices, totals, strict=True) if total == min(totals)]
                         for returned in product([*ids, "unknown", None], repeat=k):
                             valid = set(returned) & set(eligible)
                             expected_hits = max(len(valid & answer) for answer in best)
                             data = {"schema_version": 1, "metric": metric, "k": k, "allow_null_padding": True,
-                                    "corpus": [{"id": key, "vector": [value]} for key, value in zip(ids, values)],
+                                    "corpus": [{"id": key, "vector": [value]} for key, value in zip(ids, values, strict=True)],
                                     "queries": [{"id": "q", "vector": [qvalue], "eligible_ids": eligible,
                                                  "results": [{"id": key} for key in returned]}]}
                             report = audit_snapshot(data)["queries"][0]

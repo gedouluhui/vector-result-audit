@@ -3,9 +3,9 @@ import argparse
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -55,4 +55,4 @@ if __name__=='__main__':
         print(json.dumps({'status':'CONTROLS_VERIFIED','exit_codes':run(args.out.resolve())},indent=2))
     except (OSError,ValueError,RuntimeError) as exc:
         print(str(exc),file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
