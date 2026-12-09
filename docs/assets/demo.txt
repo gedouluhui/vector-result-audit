@@ -1,0 +1,24 @@
+$ vector-audit demo --out demo-output
+{
+  "status": "DEMO_READY",
+  "synthetic": true,
+  "audits": {
+    "clean": "PASS",
+    "broken": "FAIL"
+  }
+}
+# exit 0: a clean snapshot and one with a declared neighbour removed
+
+$ vector-audit check demo-output/clean.json --json clean-report.json > check-clean.log 2>&1
+# exit 0: PASS: every declared neighbour is retrievable
+
+$ vector-audit check demo-output/broken.json --json broken-report.json > check-broken.log 2>&1
+# exit 1: FAIL: the report names the neighbour that is missing
+
+$ vector-audit check missing.json
+{
+  "status": "ERROR",
+  "error": "cannot read snapshot: [Errno 2] No such file or directory: 'missing.json'"
+}
+# exit 2: a missing snapshot is rejected instead of guessed at
+
