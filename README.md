@@ -6,11 +6,11 @@
 [![License](https://img.shields.io/github/license/gedouluhui/vector-result-audit)](LICENSE)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/vector-result-audit/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/vector-result-audit)
 
+**Catch a broken retrieval export before it becomes a RAG regression.**
+
 ![Recorded terminal session](docs/assets/demo.svg)
 
 *The demo builds a clean snapshot and one with a declared neighbour removed. `check` exits 0 on the first, 1 on the second, and 2 on a file that does not exist. Paths shortened; every other character is the recorded output. Raw transcript: [docs/assets/demo.txt](docs/assets/demo.txt).*
-
-**Catch a broken retrieval export before it becomes a RAG regression.**
 
 Offline contracts for dense-vector search: explicit filtering, score encodings, result order, missing-neighbor evidence, and **before/after comparisons that refuse incomparable datasets**.
 
