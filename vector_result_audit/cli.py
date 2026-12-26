@@ -13,6 +13,10 @@ from .report import render_html
 from .report_compare import render_comparison_html
 from .schema import DEFAULT_MAX_WORK, InputError, read_snapshot
 
+_EXAMPLES = """examples:
+  vector-audit demo --out audit-demo
+  vector-audit check snapshot.json --baseline baseline.json
+"""
 
 def _json(data):
     return json.dumps(data, indent=2, ensure_ascii=True, allow_nan=False) + "\n"
@@ -38,7 +42,9 @@ def demo_snapshots():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Offline vector-result contracts, not embedding relevance.")
+    parser = argparse.ArgumentParser(prog="vector-audit", description="Offline vector-result contracts, not embedding relevance.",
+        epilog=_EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="audit one explicit JSON snapshot")
